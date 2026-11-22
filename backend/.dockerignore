@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.dump
+*.sql
+*.backup
+tests/
+pytest.ini
+.DS_Store
