@@ -76,6 +76,7 @@ export function BudgetAlertsCard({
 
   const unacknowledgedAlerts = alerts.filter((alert) => alert.acknowledged_at === null);
   const acknowledgedAlerts = alerts.filter((alert) => alert.acknowledged_at !== null);
+  const ready = !isLoading && !error;
   const visibleAlerts = showAcknowledged ? alerts : unacknowledgedAlerts;
 
   const hasCriticalUnacked = unacknowledgedAlerts.some(
@@ -100,7 +101,7 @@ export function BudgetAlertsCard({
     alerts.length === 0
       ? "No alerts"
       : unacknowledgedAlerts.length === 0
-        ? "All acknowledged"
+        ? "Recent alerts acknowledged"
         : `${unacknowledgedAlerts.length} unacknowledged`;
 
   return (
@@ -110,18 +111,19 @@ export function BudgetAlertsCard({
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-textSecondary" aria-hidden="true" />
             <CardTitle>Budget Alerts</CardTitle>
-            <Badge variant={summaryBadgeVariant}>{summaryBadgeLabel}</Badge>
+            {ready && <Badge variant={summaryBadgeVariant}>{summaryBadgeLabel}</Badge>}
           </div>
           <CardDescription>
-            Threshold notifications when daily or monthly spend reaches 50%, 80%, or 100% of
-            your configured quota.
+            Recent notifications when daily or monthly user spend reaches 50%, 80%, or 100%
+            of its budget. Acknowledging a notification does not change a spending limit.
           </CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {acknowledgedAlerts.length > 0 && (
+          {ready && acknowledgedAlerts.length > 0 && (
             <button
               type="button"
+              aria-pressed={showAcknowledged}
               onClick={() => setShowAcknowledged((prev) => !prev)}
               className="inline-flex items-center rounded-md border border-borderSubtle bg-elevated px-2.5 py-1.5 text-xs font-medium text-textSecondary transition-colors hover:border-borderStrong hover:text-textPrimary"
             >
@@ -156,7 +158,7 @@ export function BudgetAlertsCard({
           </div>
         )}
 
-        {isLoading && alerts.length === 0 ? (
+        {isLoading ? (
           <LoadingState label="Loading budget alerts…" />
         ) : error ? (
           <div className="space-y-3">
@@ -186,7 +188,7 @@ export function BudgetAlertsCard({
               />
               <div>
                 <p className="text-sm font-medium text-textPrimary">
-                  All budget alerts acknowledged
+                  All recent budget alerts acknowledged
                 </p>
                 <p className="text-xs text-textSecondary">
                   {acknowledgedAlerts.length} historical{" "}
@@ -243,8 +245,8 @@ export function BudgetAlertsCard({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center">
-                    {!isAcknowledged ? (
+                  {!isAcknowledged && (
+                    <div className="flex shrink-0 items-center">
                       <button
                         type="button"
                         onClick={() => onAcknowledge(alert.id)}
@@ -253,10 +255,8 @@ export function BudgetAlertsCard({
                       >
                         {isPending ? "Acknowledging…" : "Acknowledge"}
                       </button>
-                    ) : (
-                      <span className="text-xs text-textMuted">Resolved</span>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </li>
               );
             })}

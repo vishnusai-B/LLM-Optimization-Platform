@@ -52,12 +52,11 @@ function WindowQuotaPanel({
   const limitNum = parseUsd(windowStatus.limit_usd);
   const spentNum = Math.max(0, parseUsd(windowStatus.spent_usd) ?? 0);
   const hasActiveLimit = quotaEnabled && limitNum !== null;
+  const noSpendBudget = hasActiveLimit && limitNum === 0;
   const pct =
     hasActiveLimit && limitNum > 0
       ? Math.min(100, Math.max(0, (spentNum / limitNum) * 100))
-      : hasActiveLimit && limitNum === 0 && spentNum > 0
-        ? 100
-        : 0;
+      : 0;
 
   const barColor =
     pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-amber-400" : "bg-accent";
@@ -70,10 +69,12 @@ function WindowQuotaPanel({
           <Badge variant="neutral">Disabled</Badge>
         ) : windowStatus.limit_usd === null ? (
           <Badge variant="neutral">Unlimited</Badge>
+        ) : noSpendBudget ? (
+          <Badge variant="warning">Zero budget</Badge>
         ) : pct >= 100 ? (
-          <Badge variant="neutral">Limit Reached</Badge>
+          <Badge variant="danger">Limit reached</Badge>
         ) : (
-          <Badge variant="success">{pct.toFixed(0)}% used</Badge>
+          <Badge variant={pct >= 80 ? "warning" : "success"}>{Math.min(99, Math.round(pct))}% used</Badge>
         )}
       </div>
 
@@ -100,7 +101,7 @@ function WindowQuotaPanel({
         </div>
       </div>
 
-      {hasActiveLimit ? (
+      {hasActiveLimit && !noSpendBudget ? (
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface">
           <div
             className={`h-full rounded-full transition-all duration-300 ${barColor}`}
@@ -132,11 +133,15 @@ export function QuotaStatusCard({ quota, isLoading, error }: QuotaStatusCardProp
           </div>
         </div>
 
-        {quota ? (
+        {quota && !isLoading && !error ? (
           !quota.quota_enabled ? (
             <Badge variant="neutral">Quotas Disabled</Badge>
           ) : quota.daily_user.limit_usd === null && quota.monthly_user.limit_usd === null ? (
-            <Badge variant="neutral">Unlimited</Badge>
+            quota.daily_api_key_limit_usd === null ? (
+              <Badge variant="neutral">Unlimited</Badge>
+            ) : (
+              <Badge variant="accent">API key limit enforced</Badge>
+            )
           ) : (
             <Badge variant="accent">Enforced</Badge>
           )
@@ -170,13 +175,15 @@ export function QuotaStatusCard({ quota, isLoading, error }: QuotaStatusCardProp
             </div>
 
             {quota.quota_enabled &&
-            quota.daily_api_key_limit_usd !== null &&
-            quota.api_keys.length > 0 ? (
+            quota.daily_api_key_limit_usd !== null ? (
               <div className="rounded-lg border border-borderSubtle bg-elevated/30 px-4 py-3">
                 <p className="text-[11px] font-medium text-textSecondary">
-                  Active API Keys — Daily Limit: {formatUsd(quota.daily_api_key_limit_usd)}
+                  Daily limit per API key: {formatUsd(quota.daily_api_key_limit_usd)}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                  {quota.api_keys.length === 0 && (
+                    <p className="text-textMuted">No active API keys.</p>
+                  )}
                   {quota.api_keys.map((item) => (
                     <div
                       key={item.id}
